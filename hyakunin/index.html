@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>百人一首練習帖</title>
+<meta name="claude:search" content="百人一首の暗記と競技かるたの練習をするアプリ。歌番号の範囲や決まり字でしぼり、4択クイズや暗記カードで解き、まちがえた歌を復習できる。和紙のような見た目で、取り札の形の表示もある。Hyakunin Isshu karuta trainer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&display=swap">
+<style>
+:root{--bg:#f4efe3;--card:#fffdf7;--ink:#211d18;--sub:#6a6054;--line:#cfc4ae;--accent:#96272d;--on-accent:#fff;--green:#2f6340;--ok:#2f6340;--ok-bg:#e2efe2;--ng:#96272d;--ng-bg:#f6e1df;--mid:#e9d9a8}
+@media (prefers-color-scheme:dark){:root{--bg:#191714;--card:#24211c;--ink:#f0eade;--sub:#b5ab9b;--line:#4a443a;--accent:#e88a84;--on-accent:#231011;--green:#79b58a;--ok:#8fd0a0;--ok-bg:#20362a;--ng:#f0a09a;--ng-bg:#402523;--mid:#5c4e22}}
+:root[data-theme="light"]{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;line-break:strict}
+main{max-width:560px;margin:0 auto;padding:14px 14px calc(110px + env(safe-area-inset-bottom))}
+h1{font-size:1.35rem;margin:4px 0 2px;letter-spacing:.08em}
+h2{font-size:.95rem;margin:20px 0 8px;color:var(--sub);font-weight:700}
+button,input{font:inherit;color:inherit}
+button{min-height:46px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{border:2px solid var(--accent);font-weight:700;background:var(--card)}
+button[aria-pressed="true"]::before{content:"✓ ";color:var(--accent)}
+.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.grow{flex:1}
+.sub{color:var(--sub);font-size:.88rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.range{display:flex;align-items:center;gap:6px;justify-content:center}
+.range input{width:4.2em;min-height:48px;font-size:1.3rem;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips button{padding:6px 2px;font-size:.9rem}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.bar>div{max-width:532px;margin:0 auto;display:flex;gap:8px}
+.bar button{flex:1;min-height:52px}
+.map{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.map button{min-height:34px;padding:0;font-size:.72rem;border-radius:5px;line-height:1.1}
+.s1{background:var(--ng-bg)!important;border:2px dashed var(--ng)!important}
+.s2{background:var(--mid)!important}
+.s3{background:var(--ok-bg)!important;border:2px solid var(--ok)!important}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+progress{width:100%;height:6px;accent-color:var(--accent)}
+.poem{font-size:1.35rem;text-align:center;margin:4px 0;line-height:1.9}
+.poem span.l{display:block}
+.km{color:var(--accent);border-bottom:2px solid var(--accent);font-weight:700}
+.big{font-size:3rem;text-align:center;color:var(--accent);font-weight:700}
+.choices{display:grid;gap:8px;margin-top:12px}
+.choices button{font-size:1.1rem;text-align:left;line-height:1.6;min-height:56px}
+.choices.fuda{grid-template-columns:1fr 1fr}
+.choices.fuda .mark{text-align:center}
+.choices.fuda button{display:flex;flex-direction:column;align-items:center;justify-content:center;border:5px solid var(--green);border-radius:6px;padding:8px 4px;min-height:148px}
+.tate{writing-mode:vertical-rl;font-size:1.25rem;line-height:1.55;letter-spacing:.06em;font-weight:700;text-align:left;white-space:nowrap}
+.choices button.ok{background:var(--ok-bg);border-color:var(--ok)}
+.choices button.ng{background:var(--ng-bg);border-color:var(--ng);border-style:dashed}
+.choices button:disabled{cursor:default;color:var(--ink)}
+.mark{font-weight:700;font-size:.85rem}
+.detail{margin-top:12px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px;width:min(92vw,440px)}
+dialog::backdrop{background:#0008}
+.item{width:100%;text-align:left;margin-bottom:6px}
+.write textarea,.write input[type=text]{width:100%;font:inherit;font-size:1.2rem;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin:6px 0 10px}
+.write button{width:100%}
+textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ans-ok{background:var(--ok-bg);border-color:var(--ok)}
+.ans-ng{background:var(--ng-bg);border:2px dashed var(--ng)}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.board button{border:4px solid var(--green);border-radius:5px;padding:6px 1px;min-height:112px;display:flex;justify-content:center;align-items:center}
+.board .tate{font-size:clamp(.8rem,3.7vw,1.05rem);line-height:1.45;letter-spacing:0}
+.board button.ok{background:var(--ok-bg);border-color:var(--ok);border-style:double;border-width:7px}
+.board button.ng{background:var(--ng-bg);border-color:var(--ng);border-style:dashed}
+.board button:disabled{color:var(--ink);cursor:default}
+.reading{min-height:5.6em;font-size:1.5rem;text-align:center;letter-spacing:.05em}
+.bigfuda{display:flex;justify-content:center;margin:6px auto 0;width:150px;padding:14px 6px;border:6px solid var(--green);border-radius:6px;background:var(--card)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="bar"></div>
+<div id="live" class="vh" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<script>
+"use strict";
+const P=[[1,"天智天皇","てんじてんのう","あきの",["秋の田の","かりほの庵の","苫をあらみ","わが衣手は","露にぬれつつ"],["あきのたの","かりほのいほの","とまをあらみ","わがころもでは","つゆにぬれつつ"],["あきのたの","かりおのいおの","とまをあらみ","わがころもでわ","つゆにぬれつつ"],["わかころも","てはつゆに","ぬれつつ"]],[2,"持統天皇","じとうてんのう","はるす",["春過ぎて","夏来にけらし","白妙の","衣干すてふ","天の香具山"],["はるすぎて","なつきにけらし","しろたへの","ころもほすてふ","あまのかぐやま"],["はるすぎて","なつきにけらし","しろたえの","ころもほすちょう","あまのかぐやま"],["ころもほす","てふあまの","かくやま"]],[3,"柿本人麻呂","かきのもとのひとまろ","あし",["足曳の","山鳥の尾の","しだり尾の","長々し夜を","独りかも寝む"],["あしびきの","やまどりのをの","しだりをの","ながながしよを","ひとりかもねむ"],["あしびきの","やまどりのおの","しだりおの","ながながしよを","ひとりかもねん"],["なかなかし","よをひとり","かもねむ"]],[4,"山部赤人","やまべのあかひと","たご",["田子の浦に","うち出でて見れば","白妙の","富士の高嶺に","雪は降りつつ"],["たごのうらに","うちいでてみれば","しろたへの","ふじのたかねに","ゆきはふりつつ"],["たごのうらに","うちいでてみれば","しろたえの","ふじのたかねに","ゆきわふりつつ"],["ふしのたか","ねにゆきは","ふりつつ"]],[5,"猿丸大夫","さるまるだゆう","おく",["奥山に","紅葉踏み分け","鳴く鹿の","声聞く時ぞ","秋は悲しき"],["おくやまに","もみぢふみわけ","なくしかの","こゑきくときぞ","あきはかなしき"],["おくやまに","もみじふみわけ","なくしかの","こえきくときぞ","あきわかなしき"],["こゑきくと","きそあきは","かなしき"]],[6,"中納言家持","ちゅうなごんやかもち","かさ",["鵲の","渡せる橋に","置く霜の","白きを見れば","夜ぞ更けにける"],["かささぎの","わたせるはしに","おくしもの","しろきをみれば","よぞふけにける"],["かささぎの","わたせるはしに","おくしもの","しろきをみれば","よぞふけにける"],["しろきをみ","れはよそふ","けにける"]],[7,"安倍仲麿","あべのなかまろ","あまの",["天の原","振りさけ見れば","春日なる","三笠の山に","出でし月かも"],["あまのはら","ふりさけみれば","かすがなる","みかさのやまに","いでしつきかも"],["あまのはら","ふりさけみれば","かすがなる","みかさのやまに","いでしつきかも"],["みかさのや","まにいてし","つきかも"]],[8,"喜撰法師","きせんほうし","わがい",["わが庵は","都のたつみ","鹿ぞ住む","世をうぢ山と","人はいふなり"],["わがいほは","みやこのたつみ","しかぞすむ","よをうぢやまと","ひとはいふなり"],["わがいおわ","みやこのたつみ","しかぞすむ","よをうじやまと","ひとわゆうなり"],["よをうちや","まとひとは","いふなり"]],[9,"小野小町","おののこまち","はなの",["花の色は","移りにけりな","いたづらに","わが身世に経る","ながめせし間に"],["はなのいろは","うつりにけりな","いたづらに","わがみよにふる","ながめせしまに"],["はなのいろわ","うつりにけりな","いたずらに","わがみよにふる","ながめせしまに"],["わかみよに","ふるなかめ","せしまに"]],[10,"蝉丸","せみまる","これ",["これやこの","行くも帰るも","別れては","知るも知らぬも","逢坂の関"],["これやこの","ゆくもかへるも","わかれては","しるもしらぬも","あふさかのせき"],["これやこの","ゆくもかえるも","わかれてわ","しるもしらぬも","おうさかのせき"],["しるもしら","ぬもあふさ","かのせき"]],[11,"参議篁","さんぎたかむら","わたのはらや",["わたの原","八十島かけて","漕ぎ出でぬと","人には告げよ","あまの釣舟"],["わたのはら","やそしまかけて","こぎいでぬと","ひとにはつげよ","あまのつりぶね"],["わたのはら","やそしまかけて","こぎいでぬと","ひとにわつげよ","あまのつりぶね"],["ひとにはつ","けよあまの","つりふね"]],[12,"僧正遍昭","そうじょうへんじょう","あまつ",["天つ風","雲の通ひ路","吹きとぢよ","乙女の姿","しばしとどめむ"],["あまつかぜ","くものかよひぢ","ふきとぢよ","をとめのすがた","しばしとどめむ"],["あまつかぜ","くものかよいじ","ふきとじよ","おとめのすがた","しばしとどめん"],["をとめのす","かたしはし","ととめむ"]],[13,"陽成院","ようぜいいん","つく",["筑波嶺の","峰より落つる","みなの川","恋ぞつもりて","淵となりぬる"],["つくばねの","みねよりおつる","みなのがは","こひぞつもりて","ふちとなりぬる"],["つくばねの","みねよりおつる","みなのがわ","こいぞつもりて","ふちとなりぬる"],["こひそつも","りてふちと","なりぬる"]],[14,"河原左大臣","かわらのさだいじん","みち",["陸奥の","しのぶもぢずり","誰ゆゑに","乱れそめにし","我ならなくに"],["みちのくの","しのぶもぢずり","たれゆゑに","みだれそめにし","われならなくに"],["みちのくの","しのぶもじずり","たれゆえに","みだれそめにし","われならなくに"],["みたれそめ","にしわれな","らなくに"]],[15,"光孝天皇","こうこうてんのう","きみがためは",["君がため","春の野に出でて","若菜つむ","わが衣手に","雪は降りつつ"],["きみがため","はるののにいでて","わかなつむ","わがころもでに","ゆきはふりつつ"],["きみがため","はるののにいでて","わかなつむ","わがころもでに","ゆきわふりつつ"],["わかころも","てにゆきは","ふりつつ"]],[16,"中納言行平","ちゅうなごんゆきひら","たち",["立ち別れ","いなばの山の","峰に生ふる","まつとし聞かば","今帰り来む"],["たちわかれ","いなばのやまの","みねにおふる","まつとしきかば","いまかへりこむ"],["たちわかれ","いなばのやまの","みねにおうる","まつとしきかば","いまかえりこん"],["まつとしき","かはいまか","へりこむ"]],[17,"在原業平朝臣","ありわらのなりひらあそん","ちは",["千早振る","神代も聞かず","龍田川","からくれなゐに","水くくるとは"],["ちはやぶる","かみよもきかず","たつたがは","からくれなゐに","みづくくるとは"],["ちはやぶる","かみよもきかず","たつたがわ","からくれないに","みずくくるとわ"],["からくれな","ゐにみつく","くるとは"]],[18,"藤原敏行朝臣","ふじわらのとしゆきあそん","す",["住の江の","岸に寄る波","寄るさへや","夢の通ひ路","人目よくらむ"],["すみのえの","きしによるなみ","よるさへや","ゆめのかよひぢ","ひとめよくらむ"],["すみのえの","きしによるなみ","よるさえや","ゆめのかよいじ","ひとめよくらん"],["ゆめのかよ","ひちひとめ","よくらむ"]],[19,"伊勢","いせ","なにはが",["難波がた","短き蘆の","ふしの間も","逢はでこの世を","すぐしてよとや"],["なにはがた","みじかきあしの","ふしのまも","あはでこのよを","すぐしてよとや"],["なにわがた","みじかきあしの","ふしのまも","あわでこのよを","すぐしてよとや"],["あはてこの","よをすくし","てよとや"]],[20,"元良親王","もとよししんのう","わび",["侘びぬれば","今はた同じ","難波なる","身をつくしても","逢はむとぞ思ふ"],["わびぬれば","いまはたおなじ","なにはなる","みをつくしても","あはむとぞおもふ"],["わびぬれば","いまはたおなじ","なにわなる","みをつくしても","あわんとぞおもう"],["みをつくし","てもあはむ","とそおもふ"]],[21,"素性法師","そせいほうし","いまこ",["今来むと","いひしばかりに","長月の","有明の月を","待ち出でつるかな"],["いまこむと","いひしばかりに","ながつきの","ありあけのつきを","まちいでつるかな"],["いまこんと","いいしばかりに","ながつきの","ありあけのつきを","まちいでつるかな"],["ありあけの","つきをまち","いてつるかな"]],[22,"文屋康秀","ふんやのやすひで","ふ",["吹くからに","秋の草木の","しをるれば","むべ山風を","嵐といふらむ"],["ふくからに","あきのくさきの","しをるれば","むべやまかぜを","あらしといふらむ"],["ふくからに","あきのくさきの","しおるれば","むべやまかぜを","あらしとゆうらん"],["むへやまか","せをあらし","といふらむ"]],[23,"大江千里","おおえのちさと","つき",["月見れば","千々に物こそ","悲しけれ","わが身一つの","秋にはあらねど"],["つきみれば","ちぢにものこそ","かなしけれ","わがみひとつの","あきにはあらねど"],["つきみれば","ちじにものこそ","かなしけれ","わがみひとつの","あきにわあらねど"],["わかみひと","つのあきに","はあらねと"]],[24,"菅家","かんけ","この",["この度は","ぬさも取りあへず","手向け山","紅葉の錦","神のまにまに"],["このたびは","ぬさもとりあへず","たむけやま","もみぢのにしき","かみのまにまに"],["このたびわ","ぬさもとりあえず","たむけやま","もみじのにしき","かみのまにまに"],["もみちのに","しきかみの","まにまに"]],[25,"三条右大臣","さんじょうのうだいじん","なにし",["名にしおはば","逢ふ坂山の","さねかづら","人に知られで","くるよしもがな"],["なにしおはば","あふさかやまの","さねかづら","ひとにしられで","くるよしもがな"],["なにしおわば","おうさかやまの","さねかずら","ひとにしられで","くるよしもがな"],["ひとにしら","れてくるよ","しもかな"]],[26,"貞信公","ていしんこう","をぐ",["小倉山","峰のもみぢ葉","心あらば","今一度の","みゆき待たなむ"],["をぐらやま","みねのもみぢば","こころあらば","いまひとたびの","みゆきまたなむ"],["おぐらやま","みねのもみじば","こころあらば","いまひとたびの","みゆきまたなん"],["いまひとた","ひのみゆき","またなむ"]],[27,"中納言兼輔","ちゅうなごんかねすけ","みかの",["みかの原","わきて流るる","泉川","いつ見きとてか","恋しかるらむ"],["みかのはら","わきてながるる","いづみがは","いつみきとてか","こひしかるらむ"],["みかのはら","わきてながるる","いずみがわ","いつみきとてか","こいしかるらん"],["いつみきと","てかこひし","かるらむ"]],[28,"源宗于朝臣","みなもとのむねゆきあそん","やまざ",["山里は","冬ぞ寂しさ","まさりける","人目も草も","枯れぬと思へば"],["やまざとは","ふゆぞさびしさ","まさりける","ひとめもくさも","かれぬとおもへば"],["やまざとわ","ふゆぞさびしさ","まさりける","ひとめもくさも","かれぬとおもえば"],["ひとめもく","さもかれぬ","とおもへは"]],[29,"凡河内躬恒","おおしこうちのみつね","こころあ",["心あてに","折らばや折らむ","初霜の","置きまどはせる","白菊の花"],["こころあてに","をらばやをらむ","はつしもの","おきまどはせる","しらぎくのはな"],["こころあてに","おらばやおらん","はつしもの","おきまどわせる","しらぎくのはな"],["おきまとは","せるしらき","くのはな"]],[30,"壬生忠岑","みぶのただみね","ありあ",["有明の","つれなく見えし","別れより","暁ばかり","憂きものはなし"],["ありあけの","つれなくみえし","わかれより","あかつきばかり","うきものはなし"],["ありあけの","つれなくみえし","わかれより","あかつきばかり","うきものわなし"],["あかつきは","かりうきも","のはなし"]],[31,"坂上是則","さかのうえのこれのり","あさぼらけあ",["朝ぼらけ","有明の月と","見るまでに","吉野の里に","降れる白雪"],["あさぼらけ","ありあけのつきと","みるまでに","よしののさとに","ふれるしらゆき"],["あさぼらけ","ありあけのつきと","みるまでに","よしののさとに","ふれるしらゆき"],["よしののさ","とにふれる","しらゆき"]],[32,"春道列樹","はるみちのつらき","やまが",["山川に","風のかけたる","しがらみは","流れもあへぬ","紅葉なりけり"],["やまがはに","かぜのかけたる","しがらみは","ながれもあへぬ","もみぢなりけり"],["やまがわに","かぜのかけたる","しがらみわ","ながれもあえぬ","もみじなりけり"],["なかれもあ","へぬもみち","なりけり"]],[33,"紀友則","きのとものり","ひさ",["久方の","光のどけき","春の日に","しづ心なく","花の散るらむ"],["ひさかたの","ひかりのどけき","はるのひに","しづごころなく","はなのちるらむ"],["ひさかたの","ひかりのどけき","はるのひに","しずごころなく","はなのちるらん"],["しつこころ","なくはなの","ちるらむ"]],[34,"藤原興風","ふじわらのおきかぜ","たれ",["誰をかも","知る人にせむ","高砂の","松も昔の","友ならなくに"],["たれをかも","しるひとにせむ","たかさごの","まつもむかしの","ともならなくに"],["たれをかも","しるひとにせん","たかさごの","まつもむかしの","ともならなくに"],["まつもむか","しのともな","らなくに"]],[35,"紀貫之","きのつらゆき","ひとは",["人はいさ","心も知らず","ふるさとは","花ぞ昔の","香に匂ひける"],["ひとはいさ","こころもしらず","ふるさとは","はなぞむかしの","かににほひける"],["ひとわいさ","こころもしらず","ふるさとわ","はなぞむかしの","かににおいける"],["はなそむか","しのかにに","ほひける"]],[36,"清原深養父","きよはらのふかやぶ","なつ",["夏の夜は","まだ宵ながら","明けぬるを","雲のいづこに","月やどるらむ"],["なつのよは","まだよひながら","あけぬるを","くものいづこに","つきやどるらむ"],["なつのよわ","まだよいながら","あけぬるを","くものいずこに","つきやどるらん"],["くものいつ","こにつきや","とるらむ"]],[37,"文屋朝康","ふんやのあさやす","しら",["白露に","風の吹きしく","秋の野は","つらぬきとめぬ","玉ぞ散りける"],["しらつゆに","かぜのふきしく","あきののは","つらぬきとめぬ","たまぞちりける"],["しらつゆに","かぜのふきしく","あきののわ","つらぬきとめぬ","たまぞちりける"],["つらぬきと","めぬたまそ","ちりける"]],[38,"右近","うこん","わすら",["忘らるる","身をば思はず","ちかひてし","人の命の","惜しくもあるかな"],["わすらるる","みをばおもはず","ちかひてし","ひとのいのちの","をしくもあるかな"],["わすらるる","みをばおもわず","ちかいてし","ひとのいのちの","おしくもあるかな"],["ひとのいの","ちのをしく","もあるかな"]],[39,"参議等","さんぎひとし","あさぢ",["浅茅生の","小野の篠原","しのぶれど","あまりてなどか","人の恋しき"],["あさぢふの","をののしのはら","しのぶれど","あまりてなどか","ひとのこひしき"],["あさじうの","おののしのはら","しのぶれど","あまりてなどか","ひとのこいしき"],["あまりてな","とかひとの","こひしき"]],[40,"平兼盛","たいらのかねもり","しの",["忍ぶれど","色に出でにけり","わが恋は","物や思ふと","人の問ふまで"],["しのぶれど","いろにいでにけり","わがこひは","ものやおもふと","ひとのとふまで"],["しのぶれど","いろにいでにけり","わがこいわ","ものやおもうと","ひとのとうまで"],["ものやおも","ふとひとの","とふまて"]],[41,"壬生忠見","みぶのただみ","こひ",["恋すてふ","わが名はまだき","立ちにけり","人知れずこそ","思ひそめしか"],["こひすてふ","わがなはまだき","たちにけり","ひとしれずこそ","おもひそめしか"],["こいすちょう","わがなわまだき","たちにけり","ひとしれずこそ","おもいそめしか"],["ひとしれす","こそおもひ","そめしか"]],[42,"清原元輔","きよはらのもとすけ","ちぎりき",["契りきな","かたみに袖を","しぼりつつ","末の松山","波こさじとは"],["ちぎりきな","かたみにそでを","しぼりつつ","すゑのまつやま","なみこさじとは"],["ちぎりきな","かたみにそでを","しぼりつつ","すえのまつやま","なみこさじとわ"],["すゑのまつ","やまなみこ","さしとは"]],[43,"権中納言敦忠","ごんちゅうなごんあつただ","あひ",["逢ひ見ての","後の心に","くらぶれば","昔は物を","思はざりけり"],["あひみての","のちのこころに","くらぶれば","むかしはものを","おもはざりけり"],["あいみての","のちのこころに","くらぶれば","むかしわものを","おもわざりけり"],["むかしはも","のをおもは","さりけり"]],[44,"中納言朝忠","ちゅうなごんあさただ","あふこ",["逢ふ事の","絶えてしなくは","なかなかに","人をも身をも","恨みざらまし"],["あふことの","たえてしなくは","なかなかに","ひとをもみをも","うらみざらまし"],["おうことの","たえてしなくわ","なかなかに","ひとをもみをも","うらみざらまし"],["ひとをもみ","をもうらみ","さらまし"]],[45,"謙徳公","けんとくこう","あはれ",["哀れとも","いふべき人は","思ほえで","身のいたづらに","なりぬべきかな"],["あはれとも","いふべきひとは","おもほえで","みのいたづらに","なりぬべきかな"],["あわれとも","ゆうべきひとわ","おもおえで","みのいたずらに","なりぬべきかな"],["みのいたつ","らになりぬ","へきかな"]],[46,"曽禰好忠","そねのよしただ","ゆら",["由良の門を","渡る舟人","かぢを絶え","行くへも知らぬ","恋の道かな"],["ゆらのとを","わたるふなびと","かぢをたえ","ゆくへもしらぬ","こひのみちかな"],["ゆらのとを","わたるふなびと","かじをたえ","ゆくえもしらぬ","こいのみちかな"],["ゆくへもし","らぬこひの","みちかな"]],[47,"恵慶法師","えぎょうほうし","やへ",["八重むぐら","しげれる宿の","寂しきに","人こそ見えね","秋は来にけり"],["やへむぐら","しげれるやどの","さびしきに","ひとこそみえね","あきはきにけり"],["やえむぐら","しげれるやどの","さびしきに","ひとこそみえね","あきわきにけり"],["ひとこそみ","えねあきは","きにけり"]],[48,"源重之","みなもとのしげゆき","かぜを",["風をいたみ","岩打つ波の","おのれのみ","くだけて物を","思ふころかな"],["かぜをいたみ","いはうつなみの","おのれのみ","くだけてものを","おもふころかな"],["かぜをいたみ","いわうつなみの","おのれのみ","くだけてものを","おもうころかな"],["くたけても","のをおもふ","ころかな"]],[49,"大中臣能宣朝臣","おおなかとみのよしのぶあそん","みかき",["御垣守","衛士のたく火の","夜は燃え","昼は消えつつ","物をこそ思へ"],["みかきもり","ゑじのたくひの","よるはもえ","ひるはきえつつ","ものをこそおもへ"],["みかきもり","えじのたくひの","よるわもえ","ひるわきえつつ","ものをこそおもえ"],["ひるはきえ","つつものを","こそおもへ"]],[50,"藤原義孝","ふじわらのよしたか","きみがためを",["君がため","惜しからざりし","命さへ","長くもがなと","思ひけるかな"],["きみがため","をしからざりし","いのちさへ","ながくもがなと","おもひけるかな"],["きみがため","おしからざりし","いのちさえ","ながくもがなと","おもいけるかな"],["なかくもか","なとおもひ","けるかな"]],[51,"藤原実方朝臣","ふじわらのさねかたあそん","かく",["かくとだに","えやは伊吹の","さしも草","さしも知らじな","燃ゆる思ひを"],["かくとだに","えやはいぶきの","さしもぐさ","さしもしらじな","もゆるおもひを"],["かくとだに","えやわいぶきの","さしもぐさ","さしもしらじな","もゆるおもいを"],["さしもしら","しなもゆる","おもひを"]],[52,"藤原道信朝臣","ふじわらのみちのぶあそん","あけ",["明けぬれば","暮るるものとは","知りながら","なほ恨めしき","朝ぼらけかな"],["あけぬれば","くるるものとは","しりながら","なほうらめしき","あさぼらけかな"],["あけぬれば","くるるものとわ","しりながら","なおうらめしき","あさぼらけかな"],["なほうらめ","しきあさほ","らけかな"]],[53,"右大将道綱母","うだいしょうみちつなのはは","なげき",["嘆きつつ","独り寝る夜の","明くる間は","いかに久しき","ものとかは知る"],["なげきつつ","ひとりぬるよの","あくるまは","いかにひさしき","ものとかはしる"],["なげきつつ","ひとりぬるよの","あくるまわ","いかにひさしき","ものとかわしる"],["いかにひさ","しきものと","かはしる"]],[54,"儀同三司母","ぎどうさんしのはは","わすれ",["忘れじの","行く末までは","かたければ","今日をかぎりの","命ともがな"],["わすれじの","ゆくすゑまでは","かたければ","けふをかぎりの","いのちともがな"],["わすれじの","ゆくすえまでわ","かたければ","きょうをかぎりの","いのちともがな"],["けふをかき","りのいのち","ともかな"]],[55,"大納言公任","だいなごんきんとう","たき",["滝の音は","絶えて久しく","なりぬれど","名こそ流れて","なほ聞こえけれ"],["たきのおとは","たえてひさしく","なりぬれど","なこそながれて","なほきこえけれ"],["たきのおとわ","たえてひさしく","なりぬれど","なこそながれて","なおきこえけれ"],["なこそなか","れてなほき","こえけれ"]],[56,"和泉式部","いずみしきぶ","あらざ",["あらざらむ","この世の外の","思ひ出に","今一度の","逢ふ事もがな"],["あらざらむ","このよのほかの","おもひでに","いまひとたびの","あふこともがな"],["あらざらん","このよのほかの","おもいでに","いまひとたびの","おうこともがな"],["いまひとた","ひのあふこ","ともかな"]],[57,"紫式部","むらさきしきぶ","め",["巡り逢ひて","見しやそれとも","わかぬ間に","雲がくれにし","夜半の月かな"],["めぐりあひて","みしやそれとも","わかぬまに","くもがくれにし","よはのつきかな"],["めぐりあいて","みしやそれとも","わかぬまに","くもがくれにし","よわのつきかな"],["くもかくれ","にしよはの","つきかな"]],[58,"大弐三位","だいにのさんみ","ありま",["有馬山","猪名の笹原","風吹けば","いでそよ人を","忘れやはする"],["ありまやま","ゐなのささはら","かぜふけば","いでそよひとを","わすれやはする"],["ありまやま","いなのささはら","かぜふけば","いでそよひとを","わすれやわする"],["いてそよひ","とをわすれ","やはする"]],[59,"赤染衛門","あかぞめえもん","やす",["安らはで","寝なましものを","さ夜更けて","かたぶくまでの","月を見しかな"],["やすらはで","ねなましものを","さよふけて","かたぶくまでの","つきをみしかな"],["やすらわで","ねなましものを","さよふけて","かたぶくまでの","つきをみしかな"],["かたふくま","てのつきを","みしかな"]],[60,"小式部内侍","こしきぶのないし","おほえ",["大江山","いく野の道の","遠ければ","まだふみも見ず","天の橋立"],["おほえやま","いくののみちの","とほければ","まだふみもみず","あまのはしだて"],["おおえやま","いくののみちの","とおければ","まだふみもみず","あまのはしだて"],["またふみも","みすあまの","はしたて"]],[61,"伊勢大輔","いせのたいふ","いに",["いにしへの","奈良の都の","八重桜","けふ九重に","匂ひぬるかな"],["いにしへの","ならのみやこの","やへざくら","けふここのへに","にほひぬるかな"],["いにしえの","ならのみやこの","やえざくら","きょうここのえに","においぬるかな"],["けふここの","へににほひ","ぬるかな"]],[62,"清少納言","せいしょうなごん","よを",["夜をこめて","鳥の空音は","はかるとも","世に逢坂の","関は許さじ"],["よをこめて","とりのそらねは","はかるとも","よにあふさかの","せきはゆるさじ"],["よをこめて","とりのそらねわ","はかるとも","よにおうさかの","せきわゆるさじ"],["よにあふさ","かのせきは","ゆるさし"]],[63,"左京大夫道雅","さきょうのだいぶみちまさ","いまは",["今はただ","思ひ絶えなむ","とばかりを","人づてならで","いふよしもがな"],["いまはただ","おもひたえなむ","とばかりを","ひとづてならで","いふよしもがな"],["いまわただ","おもいたえなん","とばかりを","ひとずてならで","ゆうよしもがな"],["ひとつてな","らていふよ","しもかな"]],[64,"権中納言定頼","ごんちゅうなごんさだより","あさぼらけう",["朝ぼらけ","宇治の川ぎり","絶え絶えに","あらはれ渡る","瀬々の網代木"],["あさぼらけ","うぢのかはぎり","たえだえに","あらはれわたる","せぜのあじろぎ"],["あさぼらけ","うじのかわぎり","たえだえに","あらわれわたる","せぜのあじろぎ"],["あらはれわ","たるせせの","あしろき"]],[65,"相模","さがみ","うら",["恨み侘び","干さぬ袖だに","あるものを","恋に朽ちなむ","名こそ惜しけれ"],["うらみわび","ほさぬそでだに","あるものを","こひにくちなむ","なこそをしけれ"],["うらみわび","ほさぬそでだに","あるものを","こいにくちなん","なこそおしけれ"],["こひにくち","なむなこそ","をしけれ"]],[66,"前大僧正行尊","さきのだいそうじょうぎょうそん","もろ",["もろともに","あはれと思へ","山桜","花より外に","知る人もなし"],["もろともに","あはれとおもへ","やまざくら","はなよりほかに","しるひともなし"],["もろともに","あわれとおもえ","やまざくら","はなよりほかに","しるひともなし"],["はなよりほ","かにしるひ","ともなし"]],[67,"周防内侍","すおうのないし","はるの",["春の夜の","夢ばかりなる","手枕に","かひなく立たむ","名こそ惜しけれ"],["はるのよの","ゆめばかりなる","たまくらに","かひなくたたむ","なこそをしけれ"],["はるのよの","ゆめばかりなる","たまくらに","かいなくたたん","なこそおしけれ"],["かひなくた","たむなこそ","をしけれ"]],[68,"三条院","さんじょういん","こころに",["心にも","あらで憂き世に","長らへば","恋しかるべき","夜半の月かな"],["こころにも","あらでうきよに","ながらへば","こひしかるべき","よはのつきかな"],["こころにも","あらでうきよに","ながらえば","こいしかるべき","よわのつきかな"],["こひしかる","へきよはの","つきかな"]],[69,"能因法師","のういんほうし","あらし",["嵐吹く","三室の山の","紅葉は","龍田の川の","錦なりけり"],["あらしふく","みむろのやまの","もみぢばは","たつたのかはの","にしきなりけり"],["あらしふく","みむろのやまの","もみじばわ","たつたのかわの","にしきなりけり"],["たつたのか","はのにしき","なりけり"]],[70,"良暹法師","りょうぜんほうし","さ",["寂しさに","宿を立ち出でて","眺むれば","いづこも同じ","秋の夕暮"],["さびしさに","やどをたちいでて","ながむれば","いづこもおなじ","あきのゆふぐれ"],["さびしさに","やどをたちいでて","ながむれば","いずこもおなじ","あきのゆうぐれ"],["いつこもお","なしあきの","ゆふくれ"]],[71,"大納言経信","だいなごんつねのぶ","ゆふ",["夕されば","門田の稲葉","おとづれて","蘆のまろやに","秋風ぞふく"],["ゆふされば","かどたのいなば","おとづれて","あしのまろやに","あきかぜぞふく"],["ゆうされば","かどたのいなば","おとずれて","あしのまろやに","あきかぜぞふく"],["あしのまろ","やにあきか","せそふく"]],[72,"祐子内親王家紀伊","ゆうしないしんのうけのきい","おと",["音に聞く","高師の浜の","あだ波は","かけじや袖の","ぬれもこそすれ"],["おとにきく","たかしのはまの","あだなみは","かけじやそでの","ぬれもこそすれ"],["おとにきく","たかしのはまの","あだなみわ","かけじやそでの","ぬれもこそすれ"],["かけしやそ","てのぬれも","こそすれ"]],[73,"権中納言匡房","ごんちゅうなごんまさふさ","たか",["高砂の","尾の上の桜","咲きにけり","外山の霞","立たずもあらなむ"],["たかさごの","をのへのさくら","さきにけり","とやまのかすみ","たたずもあらなむ"],["たかさごの","おのえのさくら","さきにけり","とやまのかすみ","たたずもあらなん"],["とやまのか","すみたたす","もあらなむ"]],[74,"源俊頼朝臣","みなもとのとしよりあそん","うか",["憂かりける","人を初瀬の","山おろしよ","激しかれとは","祈らぬものを"],["うかりける","ひとをはつせの","やまおろしよ","はげしかれとは","いのらぬものを"],["うかりける","ひとをはつせの","やまおろしよ","はげしかれとわ","いのらぬものを"],["はけしかれ","とはいのら","ぬものを"]],[75,"藤原基俊","ふじわらのもととし","ちぎりお",["契りおきし","させもが露を","命にて","あはれ今年の","秋もいぬめり"],["ちぎりおきし","させもがつゆを","いのちにて","あはれことしの","あきもいぬめり"],["ちぎりおきし","させもがつゆを","いのちにて","あわれことしの","あきもいぬめり"],["あはれこと","しのあきも","いぬめり"]],[76,"法性寺入道前関白太政大臣","ほっしょうじにゅうどうさきのかんぱくだいじょうだいじん","わたのはらこ",["わたの原","漕ぎ出でて見れば","久方の","雲居にまがふ","沖つ白波"],["わたのはら","こぎいでてみれば","ひさかたの","くもゐにまがふ","おきつしらなみ"],["わたのはら","こぎいでてみれば","ひさかたの","くもいにまごう","おきつしらなみ"],["くもゐにま","かふおきつ","しらなみ"]],[77,"崇徳院","すとくいん","せ",["瀬を早み","岩にせかるる","滝がはの","われても末に","逢はむとぞ思ふ"],["せをはやみ","いはにせかるる","たきがはの","われてもすゑに","あはむとぞおもふ"],["せをはやみ","いわにせかるる","たきがわの","われてもすえに","あわんとぞおもう"],["われてもす","ゑにあはむ","とそおもふ"]],[78,"源兼昌","みなもとのかねまさ","あはぢ",["淡路島","通ふ千鳥の","鳴く声に","いく夜寝ざめぬ","須磨の関守"],["あはぢしま","かよふちどりの","なくこゑに","いくよねざめぬ","すまのせきもり"],["あわじしま","かようちどりの","なくこえに","いくよねざめぬ","すまのせきもり"],["いくよねさ","めぬすまの","せきもり"]],[79,"左京大夫顕輔","さきょうのだいぶあきすけ","あきか",["秋風に","たなびく雲の","絶え間より","もれ出づる月の","影のさやけさ"],["あきかぜに","たなびくくもの","たえまより","もれいづるつきの","かげのさやけさ"],["あきかぜに","たなびくくもの","たえまより","もれいずるつきの","かげのさやけさ"],["もれいつる","つきのかけ","のさやけさ"]],[80,"待賢門院堀河","たいけんもんいんのほりかわ","ながか",["長からむ","心も知らず","黒髪の","乱れて今朝は","ものをこそ思へ"],["ながからむ","こころもしらず","くろかみの","みだれてけさは","ものをこそおもへ"],["ながからん","こころもしらず","くろかみの","みだれてけさわ","ものをこそおもえ"],["みたれてけ","さはものを","こそおもへ"]],[81,"後徳大寺左大臣","ごとくだいじのさだいじん","ほ",["ほととぎす","鳴きつる方を","ながむれば","ただ有明の","月ぞ残れる"],["ほととぎす","なきつるかたを","ながむれば","ただありあけの","つきぞのこれる"],["ほととぎす","なきつるかたを","ながむれば","ただありあけの","つきぞのこれる"],["たたありあ","けのつきそ","のこれる"]],[82,"道因法師","どういんほうし","おも",["思ひ侘び","さても命は","あるものを","憂きに堪へぬは","涙なりけり"],["おもひわび","さてもいのちは","あるものを","うきにたへぬは","なみだなりけり"],["おもいわび","さてもいのちわ","あるものを","うきにたえぬわ","なみだなりけり"],["うきにたへ","ぬはなみた","なりけり"]],[83,"皇太后宮大夫俊成","こうたいごうぐうのだいぶしゅんぜい","よのなかよ",["世の中よ","道こそなけれ","思ひ入る","山の奥にも","鹿ぞ鳴くなる"],["よのなかよ","みちこそなけれ","おもひいる","やまのおくにも","しかぞなくなる"],["よのなかよ","みちこそなけれ","おもいいる","やまのおくにも","しかぞなくなる"],["やまのおく","にもしかそ","なくなる"]],[84,"藤原清輔朝臣","ふじわらのきよすけあそん","ながら",["長らへば","またこの頃や","忍ばれむ","憂しと見し世ぞ","今は恋しき"],["ながらへば","またこのごろや","しのばれむ","うしとみしよぞ","いまはこひしき"],["ながらえば","またこのごろや","しのばれん","うしとみしよぞ","いまわこいしき"],["うしとみし","よそいまは","こひしき"]],[85,"俊恵法師","しゅんえほうし","よも",["夜もすがら","物思ふころは","明けやらで","ねやの隙さへ","つれなかりけり"],["よもすがら","ものおもふころは","あけやらで","ねやのひまさへ","つれなかりけり"],["よもすがら","ものおもうころわ","あけやらで","ねやのひまさえ","つれなかりけり"],["ねやのひま","さへつれな","かりけり"]],[86,"西行法師","さいぎょうほうし","なげけ",["嘆けとて","月やはものを","思はする","かこち顔なる","わが涙かな"],["なげけとて","つきやはものを","おもはする","かこちがほなる","わがなみだかな"],["なげけとて","つきやわものを","おもわする","かこちがおなる","わがなみだかな"],["かこちかほ","なるわかな","みたかな"]],[87,"寂蓮法師","じゃくれんほうし","む",["村雨の","露もまだ干ぬ","まきの葉に","霧立ちのぼる","秋の夕暮れ"],["むらさめの","つゆもまだひぬ","まきのはに","きりたちのぼる","あきのゆふぐれ"],["むらさめの","つゆもまだひぬ","まきのはに","きりたちのぼる","あきのゆうぐれ"],["きりたちの","ほるあきの","ゆふくれ"]],[88,"皇嘉門院別当","こうかもんいんのべっとう","なにはえ",["難波江の","蘆のかり寝の","ひと夜ゆゑ","身を尽くしてや","恋ひわたるべき"],["なにはえの","あしのかりねの","ひとよゆゑ","みをつくしてや","こひわたるべき"],["なにわえの","あしのかりねの","ひとよゆえ","みをつくしてや","こいわたるべき"],["みをつくし","てやこひわ","たるへき"]],[89,"式子内親王","しきしないしんのう","たま",["玉の緒よ","絶えなば絶えね","長らへば","忍ぶることの","弱りもぞする"],["たまのをよ","たえなばたえね","ながらへば","しのぶることの","よわりもぞする"],["たまのおよ","たえなばたえね","ながらえば","しのぶることの","よわりもぞする"],["しのふるこ","とのよわり","もそする"]],[90,"殷富門院大輔","いんぷもんいんのたいふ","みせ",["見せばやな","雄島のあまの","袖だにも","ぬれにぞぬれし","色は変はらず"],["みせばやな","をじまのあまの","そでだにも","ぬれにぞぬれし","いろはかはらず"],["みせばやな","おじまのあまの","そでだにも","ぬれにぞぬれし","いろわかわらず"],["ぬれにそぬ","れしいろは","かはらす"]],[91,"後京極摂政前太政大臣","ごきょうごくせっしょうさきのだいじょうだいじん","きり",["きりぎりす","鳴くや霜夜の","さむしろに","衣かたしき","独りかも寝む"],["きりぎりす","なくやしもよの","さむしろに","ころもかたしき","ひとりかもねむ"],["きりぎりす","なくやしもよの","さむしろに","ころもかたしき","ひとりかもねん"],["ころもかた","しきひとり","かもねむ"]],[92,"二条院讃岐","にじょういんのさぬき","わがそ",["わが袖は","潮干に見えぬ","沖の石の","人こそ知らね","かわく間もなし"],["わがそでは","しほひにみえぬ","おきのいしの","ひとこそしらね","かわくまもなし"],["わがそでわ","しおひにみえぬ","おきのいしの","ひとこそしらね","かわくまもなし"],["ひとこそし","らねかわく","まもなし"]],[93,"鎌倉右大臣","かまくらのうだいじん","よのなかは",["世の中は","常にもがもな","渚漕ぐ","あまの小舟の","綱手悲しも"],["よのなかは","つねにもがもな","なぎさこぐ","あまのをぶねの","つなでかなしも"],["よのなかわ","つねにもがもな","なぎさこぐ","あまのおぶねの","つなでかなしも"],["あまのをふ","ねのつなて","かなしも"]],[94,"参議雅経","さんぎまさつね","みよ",["み吉野の","山の秋風","さ夜更けて","ふるさと寒く","衣うつなり"],["みよしのの","やまのあきかぜ","さよふけて","ふるさとさむく","ころもうつなり"],["みよしのの","やまのあきかぜ","さよふけて","ふるさとさむく","ころもうつなり"],["ふるさとさ","むくころも","うつなり"]],[95,"前大僧正慈円","さきのだいそうじょうじえん","おほけ",["おほけなく","浮世の民に","おほふかな","わがたつ杣に","墨染の袖"],["おほけなく","うきよのたみに","おほふかな","わがたつそまに","すみぞめのそで"],["おおけなく","うきよのたみに","おおうかな","わがたつそまに","すみぞめのそで"],["わかたつそ","まにすみそ","めのそて"]],[96,"入道前太政大臣","にゅうどうさきのだいじょうだいじん","はなさ",["花さそふ","嵐の庭の","雪ならで","ふりゆくものは","わが身なりけり"],["はなさそふ","あらしのにはの","ゆきならで","ふりゆくものは","わがみなりけり"],["はなさそう","あらしのにわの","ゆきならで","ふりゆくものわ","わがみなりけり"],["ふりゆくも","のはわかみ","なりけり"]],[97,"権中納言定家","ごんちゅうなごんていか","こぬ",["来ぬ人を","松帆の浦の","夕なぎに","焼くや藻塩の","身もこがれつつ"],["こぬひとを","まつほのうらの","ゆふなぎに","やくやもしほの","みもこがれつつ"],["こぬひとを","まつほのうらの","ゆうなぎに","やくやもしおの","みもこがれつつ"],["やくやもし","ほのみもこ","かれつつ"]],[98,"従二位家隆","じゅにいいえたか","かぜそ",["風そよぐ","奈良の小川の","夕暮れは","みそぎぞ夏の","しるしなりける"],["かぜそよぐ","ならのをがはの","ゆふぐれは","みそぎぞなつの","しるしなりける"],["かぜそよぐ","ならのおがわの","ゆうぐれわ","みそぎぞなつの","しるしなりける"],["みそきそな","つのしるし","なりける"]],[99,"後鳥羽院","ごとばいん","ひとも",["人も惜し","人も恨めし","味気なく","世を思ふ故に","物思ふ身は"],["ひともをし","ひともうらめし","あぢきなく","よをおもふゆゑに","ものおもふみは"],["ひともおし","ひともうらめし","あじきなく","よをおもうゆえに","ものおもうみわ"],["よをおもふ","ゆゑにもの","おもふみは"]],[100,"順徳院","じゅんとくいん","もも",["百敷や","古き軒端の","しのぶにも","なほあまりある","昔なりけり"],["ももしきや","ふるきのきばの","しのぶにも","なほあまりある","むかしなりけり"],["ももしきや","ふるきのきばの","しのぶにも","なおあまりある","むかしなりけり"],["なほあまり","あるむかし","なりけり"]]].map(a=>({n:a[0],au:a[1],auk:a[2],km:a[3],k:a[4],h:a[5],y:a[6],f:a[7]}));
+const app=document.getElementById('app'),bar=document.getElementById('bar'),dlg=document.getElementById('dlg'),live=document.getElementById('live');
+const KEY='hyakunin-v1';
+const day=(off=0)=>{const d=new Date();d.setDate(d.getDate()+off);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const blank=()=>({rec:{},days:[],resetAt:0,set:{from:1,to:10,kl:0,weak:false,mode:'ks',disp:'kana',count:10,purpose:'test',speed:600,voice:false},setAt:0});
+let S=blank(),view='home',ses=null,cloud=null,cloudState='wait';
+
+function merge(x){
+  if(!x||typeof x!=='object')return;
+  const resetAt=Math.max(S.resetAt||0,x.resetAt||0),rec={};
+  for(const src of [S.rec,x.rec||{}])for(const n in src){const r=src[n];if(r&&r.t>resetAt&&(!rec[n]||r.t>rec[n].t))rec[n]={...r}}
+  const days=[...new Set([...(resetAt>(S.resetAt||0)?[]:S.days),...(resetAt>(x.resetAt||0)?[]:x.days||[])])].sort().slice(-400);
+  if((x.setAt||0)>S.setAt&&x.set){S.set={...S.set,...x.set};S.setAt=x.setAt}
+  S.rec=rec;S.days=days;S.resetAt=resetAt;
+}
+try{merge(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+let timer=0,writing=false,again=false;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(cloud){clearTimeout(timer);timer=setTimeout(push,800)}
+}
+async function push(){
+  if(writing){again=true;return}
+  writing=true;
+  try{await cloud.set(JSON.parse(JSON.stringify(S)));cloudState='on'}catch(e){cloudState='off'}
+  writing=false;
+  if(again){again=false;push()}
+}
+async function connect(){
+  try{
+    if(!window.claude?.use)throw 0;
+    const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    if(!db||!user)throw 0;
+    const id=await user.id(); if(!id)throw 0;
+    const ref=db.doc('data/users/'+id+'/progress');
+    const snap=await ref.get();
+    if(snap.exists)merge(JSON.parse(JSON.stringify(snap.data())));
+    cloud=ref;cloudState='on';save();
+  }catch(e){cloudState='off'}
+  if(view==='home'&&!dlg.open)home();
+}
+
+/* helpers */
+const el=(tag,attr={},...kids)=>{const e=document.createElement(tag);for(const k in attr){const v=attr[k];if(k==='on')e.onclick=v;else if(k==='class')e.className=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);return e};
+const btn=(label,on,attr={})=>el('button',{type:'button',on,...attr},label);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const status=n=>{const r=S.rec[n];return !r?0:r.b===0?1:r.b<3?2:3};
+const due=()=>P.filter(p=>S.rec[p.n]&&S.rec[p.n].due<=day());
+const isWeak=p=>{const r=S.rec[p.n];return !!r&&r.miss>0&&r.b<2};
+const MODES={test:[['ks','上の句→下の句'],['sk','下の句→上の句'],['au','作者あて'],['wb','下の句を書く'],['wa','作者を書く'],['wr','読み方を書く']],
+  karuta:[['tori','札取り'],['kk','札→決まり字'],['km','決まり字→下の句']]};
+const kindOf=m=>m==='tori'?'tori':m[0]==='w'?'write':'quiz';
+const fits=(p,m)=>m!=='wr'||p.h.some((t,i)=>t!==p.y[i]);
+const startLabel=(m,n)=>(kindOf(m)==='tori'?'札取り '+n+'首':kindOf(m)==='write'?'書く '+n+'問':'4択 '+n+'問');
+function selected(){const s=S.set,a=Math.min(s.from,s.to),b=Math.max(s.from,s.to);
+  return P.filter(p=>p.n>=a&&p.n<=b&&(!s.kl||p.km.length===s.kl)&&(!s.weak||isWeak(p)))}
+function record(n,ok){
+  const r=S.rec[n]||{b:0,miss:0,due:day(),t:0},fresh=!S.rec[n]||r.due<=day();
+  if(!ok){r.b=0;r.miss++;r.due=day()}
+  else if(fresh){r.b=Math.min(r.b+1,4);r.due=day([0,1,3,7,14][r.b])}
+  r.t=Date.now();S.rec[n]=r;
+  if(!S.days.includes(day()))S.days.push(day());
+  save();
+}
+function streak(){let c=0,i=S.days.includes(day())?0:-1;while(S.days.includes(day(i))){c++;i--}return c}
+
+/* poem text with kimariji mark */
+function lines(p,from,to,mark,disp){
+  const kana=disp!=='kanji';let left=mark&&kana?p.km.length:0;const out=[];
+  for(let i=0;i<to;i++){
+    const t=(kana?p.h:p.k)[i];let node=t;
+    if(left>0){const c=Math.min(left,t.length);left-=c;node=[el('span',{class:'km'},t.slice(0,c)),t.slice(c)]}
+    if(i>=from)out.push(el('span',{class:'l'},node));
+  }
+  return out;
+}
+function detail(p){
+  return el('div',{class:'box detail'},
+    el('div',{class:'sub'},p.n+'番　'+p.au+'（'+p.auk+'）'),
+    el('p',{class:'poem'},lines(p,0,5,true,'kana')),
+    el('p',{style:'margin:6px 0;text-align:center'},p.k.map(t=>[el('span',{style:'display:inline-block'},t),' ']).flat()),
+    el('div',{class:'sub'},'決まり字：',el('b',{class:'km'},p.km),'（'+p.km.length+'字）'),
+    el('div',{class:'sub'},'読み：'+p.y.join(' ')));
+}
+function showPoem(p){
+  dlg.replaceChildren(detail(p),el('div',{class:'row',style:'margin-top:10px'},btn('とじる',()=>dlg.close(),{class:'grow'})));
+  dlg.showModal();
+}
+function setBar(...b){bar.replaceChildren(b.length?el('div',{class:'bar'},el('div',{},b)):'')}
+function go(v){if(view==='home'&&v!=='home'){try{history.pushState({v},'')}catch(e){}}view=v;window.scrollTo(0,0)}
+function back(){try{if(history.state?.v){history.back();return}}catch(e){}home()}
+addEventListener('popstate',()=>{if(dlg.open)dlg.close();home()});
+
+/* home */
+function change(o){Object.assign(S.set,o);S.setAt=Date.now();save();const y=scrollY;home();window.scrollTo(0,y)}
+function seg(label,key,opts,cls='row'){
+  return [el('h2',{},label),el('div',{class:cls,role:'group','aria-label':label},
+    opts.map(([v,t])=>btn(t,()=>change({[key]:v}),{class:'grow','aria-pressed':String(S.set[key]===v),'data-k':key+v})))];
+}
+function home(){
+  stopRead();
+  const focusKey=document.activeElement?.dataset?.k;
+  view='home';const s=S.set,sel=selected(),d=due();
+  const num=(key,label)=>{const i=el('input',{type:'number',inputmode:'numeric',min:1,max:100,value:s[key],'aria-label':label,'data-k':key});
+    i.onchange=()=>{let v=Math.round(+i.value);if(!v)v=key==='from'?1:100;change({[key]:Math.min(100,Math.max(1,v))})};return i};
+  const chips=[];for(let a=1;a<=91;a+=10)chips.push([a,a+9]);chips.push([1,50],[51,100],[1,100]);
+  const counts=[0,0,0,0];P.forEach(p=>counts[status(p.n)]++);
+  app.replaceChildren(...[
+    el('h1',{},'百人一首練習帖'),
+    el('div',{class:'sub'},'覚えた '+counts[3]+' / 100首'+(streak()?'　・　'+streak()+'日つづけて練習中':'')),
+    ses&&ses.i<ses.q.length?el('div',{class:'row',style:'margin-top:10px'},btn('つづきから（'+(ses.i+1)+' / '+ses.q.length+'）',()=>{go(ses.kind);render()},{class:'grow'})):null,
+    d.length?el('div',{class:'row',style:'margin-top:10px'},btn('今日のおさらい　'+Math.min(d.length,10)+'首（約2分）',()=>{const m=s.mode,q=shuffle(d).filter(p=>fits(p,m)).slice(0,10);q.length?start(kindOf(m),q):start('quiz',shuffle(d).slice(0,10),'ks')},{class:'primary grow'})):null,
+    el('h2',{},'目的'),
+    el('div',{class:'two',role:'group','aria-label':'目的'},[['test','学校のテスト'],['karuta','競技かるた']].map(([v,t])=>btn(t,()=>change({purpose:v,mode:MODES[v][0][0]}),{'aria-pressed':String(s.purpose===v),'data-k':'p'+v}))),
+    ...seg('出し方','mode',MODES[s.purpose],'two'),
+    s.mode==='tori'?seg('読む速さ（1文字ごと）','speed',[[1000,'ゆっくり'],[600,'ふつう'],[350,'はやい']]):null,
+    s.mode==='tori'&&window.speechSynthesis?el('div',{class:'row',style:'margin-top:8px'},btn('音で読み上げる',()=>change({voice:!s.voice}),{class:'grow','aria-pressed':String(!!s.voice),'data-k':'voice'})):null,
+    el('h2',{},'番号の範囲'),
+    el('div',{class:'range'},num('from','はじめの番号'),el('span',{},'番　〜'),num('to','おわりの番号'),el('span',{},'番')),
+    el('div',{class:'chips',style:'margin-top:8px'},chips.map(([a,b])=>btn(a===1&&b===100?'ぜんぶ':a+'–'+b,()=>change({from:a,to:b}),{'aria-pressed':String(s.from===a&&s.to===b),'data-k':'c'+a+'-'+b,style:a===1&&b===100?'grid-column:span 3':''}))),
+    ...seg('決まり字の長さ','kl',[[0,'すべて'],[1,'1字'],[2,'2字'],[3,'3字'],[4,'4字'],[5,'5字'],[6,'6字']],'chips'),
+    el('div',{class:'row',style:'margin-top:8px'},btn('苦手な歌だけ',()=>change({weak:!s.weak}),{class:'grow','aria-pressed':String(s.weak),'data-k':'weak'})),
+    s.purpose==='test'?seg('文字','disp',[['kana','ひらがな'],['kanji','漢字'],['fuda','取り札']]):null,
+    ...seg('問題数','count',[[10,'10問'],[20,'20問'],[0,'ぜんぶ']]),
+    el('h2',{},'覚えた地図（押すと歌が見られます）'),
+    el('div',{class:'map'},P.map(p=>btn(String(p.n),()=>showPoem(p),{class:'s'+status(p.n),'aria-label':p.n+'番 '+['まだ','苦手','練習中','覚えた'][status(p.n)]}))),
+    el('div',{class:'sub',style:'margin-top:6px'},'白：まだ '+counts[0]+'　赤の点線：苦手 '+counts[1]+'　黄：練習中 '+counts[2]+'　緑の太枠：覚えた '+counts[3]),
+    el('div',{class:'sub',style:'margin-top:16px'},cloudState==='on'?'記録はあなた専用に保存されます。':cloudState==='wait'?'保存先を確認中…':'記録はこの端末のブラウザに保存されます（消える場合があります）。'),
+    el('div',{class:'row',style:'margin-top:8px'},btn('記録を消す',confirmReset),
+      !window.claude&&location.protocol==='https:'?btn('友だちに送る',shareApp,{'data-k':'share'}):null),
+    el('div',{class:'sub',style:'margin-top:12px'},'歌のデータ：StoneLabs/hyakuninissyu-csv（Unlicense）'),
+  ].filter(Boolean).flat().filter(Boolean));
+  const n=sel.filter(p=>fits(p,s.mode)),m=s.count?Math.min(s.count,n.length):n.length;
+  setBar(
+    btn('一覧',()=>{go('list');list()},{disabled:!sel.length,style:'flex:.6;padding:6px'}),
+    btn('カード',()=>start('card',sel),{disabled:!sel.length}),
+    btn(n.length?startLabel(s.mode,m):'当てはまる歌なし',()=>start(kindOf(s.mode),shuffle(n).slice(0,m)),{class:'primary',disabled:!n.length,style:'flex:1.6'})
+  );
+  if(focusKey)app.querySelector('[data-k="'+focusKey+'"]')?.focus({preventScroll:true});
+}
+async function shareApp(e){
+  const url=location.origin+location.pathname,b=e.currentTarget;
+  try{if(navigator.share){await navigator.share({title:'百人一首練習帖',url});return}}catch(err){if(err.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);b.textContent='リンクをコピーしました';live.textContent=b.textContent}
+  catch(err){dlg.replaceChildren(el('p',{},'このリンクを送ってください'),el('p',{style:'word-break:break-all;user-select:all'},url),btn('とじる',()=>dlg.close()));dlg.showModal()}
+}
+function confirmReset(){
+  dlg.replaceChildren(el('p',{},'覚えた地図・苦手・連続日数の記録をすべて消します。元に戻せません。'),
+    el('div',{class:'row'},btn('やめる',()=>dlg.close(),{class:'grow'}),btn('記録を消す',()=>{S.rec={};S.days=[];S.resetAt=Date.now();ses=null;save();dlg.close();home()},{class:'grow'})));
+  dlg.showModal();
+}
+function list(){
+  stopRead();
+  const sel=selected();
+  app.replaceChildren(el('div',{class:'top'},btn('← もどる',back),el('span',{class:'sub'},sel.length+'首')),
+    ...sel.map(p=>el('button',{type:'button',class:'item',on:()=>showPoem(p)},
+      el('span',{class:'sub'},p.n+'番　'+p.au),
+      el('span',{class:'l',style:'display:block'},el('span',{class:'km'},p.km),(p.h.slice(0,3).join('')).slice(p.km.length)),
+      el('span',{style:'display:block'},p.h.slice(3).join('')))));
+  setBar();
+}
+
+/* session */
+function start(kind,poems,mode){
+  if(!poems.length)return;
+  stopRead();
+  ses={kind,q:shuffle(poems).map(p=>p.n),i:0,right:0,wrong:[],mode:mode||S.set.mode,disp:S.set.disp,speed:S.set.speed,voice:S.set.voice,opts:null,pick:null,open:false};
+  if(kind==='tori'){ses.board=shuffle(ses.q.slice(0,8));ses.next=ses.board.length;ses.read=shuffle(ses.board)[0];ses.miss=[];ses.times=[];ses.done=false}
+  go(kind);render();
+}
+function render(){
+  if(!ses)return home();
+  if(ses.i>=ses.q.length)return result();
+  view=ses.kind;({quiz,card,write,tori})[ses.kind]();
+}
+const head=()=>[el('div',{class:'top'},btn('← 中断',back),el('span',{},(ses.i+1)+' / '+ses.q.length)),el('progress',{max:ses.q.length,value:ses.i,'aria-label':'進み具合'})];
+function next(){ses.i++;ses.typed='';ses.judged=null;ses.pick=null;ses.opts=null;ses.open=false;window.scrollTo(0,0);render()}
+function prompt_(p){
+  const m=ses.mode,d=ses.disp;
+  if(m==='kk')return el('div',{class:'box'},el('div',{class:'sub'},'この札の決まり字は？'),fudaBig(p));
+  if(m==='km')return el('div',{class:'box'},el('div',{class:'sub'},'この決まり字の下の句は？'),el('div',{class:'big'},p.km));
+  if(m==='sk')return el('div',{class:'box'},el('div',{class:'sub'},'この下の句の上の句は？'),el('p',{class:'poem'},lines(p,3,5,false,d)));
+  if(m==='au')return el('div',{class:'box'},el('div',{class:'sub'},'この歌の作者は？'),el('p',{class:'poem'},lines(p,0,5,false,d)));
+  return el('div',{class:'box'},el('div',{class:'sub'},'下の句は？'),el('p',{class:'poem'},lines(p,0,3,false,d)));
+}
+const fudaText=p=>el('span',{class:'tate'},p.f.flatMap((t,i)=>i?[el('br'),t]:[t]));
+const fudaBig=p=>el('div',{class:'bigfuda'},fudaText(p));
+function choice(p){
+  const m=ses.mode,d=ses.disp;
+  if(m==='au')return d==='kanji'?p.au:p.auk;
+  if(m==='kk')return p.km;
+  if(m==='sk')return el('span',{},lines(p,0,3,false,d));
+  if(d==='fuda')return fudaText(p);
+  return el('span',{},lines(p,3,5,false,d));
+}
+function quiz(){
+  const p=P[ses.q[ses.i]-1];
+  if(!ses.opts){
+    const key=x=>ses.mode==='au'?x.au:x.n;
+    let pool=shuffle(P);if(ses.mode==='kk')pool.sort((a,b)=>(b.km[0]===p.km[0])-(a.km[0]===p.km[0]));
+    const others=[];for(const x of pool){if(key(x)!==key(p)&&!others.some(o=>key(P[o-1])===key(x)))others.push(x.n);if(others.length===3)break}
+    ses.opts=shuffle([p.n,...others]);
+  }
+  const done=ses.pick!=null,fuda=ses.disp==='fuda'&&(ses.mode==='ks'||ses.mode==='km');
+  const buttons=ses.opts.map(n=>{
+    const cls=!done?'':n===p.n?'ok':n===ses.pick?'ng':'';
+    return el('button',{type:'button',class:cls,disabled:done,on:()=>answer(n)},
+      choice(P[n-1]),done&&cls?el('span',{class:'mark',style:'display:block'},cls==='ok'?'○ 正解':'× えらんだ札'):null);
+  });
+  app.replaceChildren(...head(),prompt_(p),el('div',{class:'choices'+(fuda?' fuda':'')},buttons),done?detail(p):'');
+  done?setBar(btn(ses.i+1<ses.q.length?'次へ':'結果を見る',next,{class:'primary',id:'next'})):setBar();
+  if(done){document.getElementById('next').focus({preventScroll:true})}
+}
+function answer(n){
+  if(ses.pick!=null)return;
+  const p=P[ses.q[ses.i]-1],ok=n===p.n;ses.pick=n;
+  ok?ses.right++:ses.wrong.push(p.n);record(p.n,ok);
+  live.textContent=ok?'正解':'ちがいます。正解は'+p.n+'番';
+  quiz();
+}
+function card(){
+  const p=P[ses.q[ses.i]-1],d=ses.disp==='kanji'?'kanji':'kana';
+  app.replaceChildren(...head(),
+    ses.open?detail(p):el('button',{type:'button',class:'box',style:'width:100%;min-height:260px;margin-top:8px',on:()=>{ses.open=true;card()}},
+      el('span',{class:'poem',style:'display:block'},lines(p,0,3,false,d)),el('span',{class:'sub'},'下の句を思い出してから押す')));
+  const mark=ok=>{ok?ses.right++:ses.wrong.push(p.n);record(p.n,ok);next()};
+  ses.open?setBar(btn('× まだ',()=>mark(false)),btn('○ 覚えた',()=>mark(true),{class:'primary'}))
+    :setBar(btn('答えを見る',()=>{ses.open=true;card()},{class:'primary'}));
+}
+/* writing */
+const norm=t=>t.normalize('NFKC').replace(/[\s、。,.・]/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+function question(p){
+  const m=ses.mode,d=ses.disp==='kanji'?'kanji':'kana';
+  if(m==='wr'){
+    const i=[0,1,2,3,4].filter(i=>p.h[i]!==p.y[i]);
+    return {title:'現代仮名遣いで読みを書く',body:el('p',{class:'poem'},i.map(i=>el('span',{class:'l'},p.h[i]))),ok:[i.map(i=>p.y[i]).join('')],hint:i.length>1?i.length+'つの句を続けて書く':'',model:i.map(i=>p.y[i]).join('　')};
+  }
+  if(m==='wa')return {title:'作者を書く',body:el('p',{class:'poem'},lines(p,0,5,false,d)),ok:[p.au,p.auk],hint:'漢字でもひらがなでもOK',model:p.au+'（'+p.auk+'）'};
+  return {title:'下の句を書く',body:el('p',{class:'poem'},lines(p,0,3,false,d)),ok:[p.h.slice(3).join(''),p.k.slice(3).join('')],hint:'ひらがな（歴史的仮名遣い）か、漢字まじりの本文で',model:p.h.slice(3).join('　')+'／'+p.k.slice(3).join('　')};
+}
+function write(){
+  const p=P[ses.q[ses.i]-1],q=question(p),j=ses.judged;
+  const input=el(ses.mode==='wb'?'textarea':'input',{type:ses.mode==='wb'?false:'text',rows:ses.mode==='wb'?2:false,id:'typed','aria-label':q.title,autocomplete:'off',autocapitalize:'off',readonly:j!=null});
+  input.value=ses.typed||'';input.oninput=()=>ses.typed=input.value;
+  const form=el('form',{class:'write'},input,j==null?el('button',{type:'submit',class:'primary'},'答え合わせ'):null);
+  form.onsubmit=e=>{e.preventDefault();if(ses.judged!=null)return;
+    if(!norm(ses.typed||'')&&!confirmBlank()){input.focus();return}
+    ses.judged=q.ok.some(a=>norm(a)===norm(ses.typed||''));live.textContent=ses.judged?'正解':'ちがいます';write()};
+  input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();form.requestSubmit()}};
+  app.replaceChildren(...head(),el('div',{class:'box'},el('div',{class:'sub'},q.title),q.body,q.hint?el('div',{class:'sub'},q.hint):''),form,
+    j==null?'':el('div',{class:'box '+(j?'ans-ok':'ans-ng')},el('b',{},j?'○ 正解':'× 見くらべてみましょう'),el('div',{},'正しくは：'+q.model)),
+    j==null?'':detail(p));
+  const done=ok=>{ok?ses.right++:ses.wrong.push(p.n);record(p.n,ok);next()};
+  if(j==null){setBar();input.focus({preventScroll:true})}
+  else if(j)setBar(btn('次へ',()=>done(true),{class:'primary'}));
+  else setBar(btn('合っていた（○にする）',()=>done(true)),btn('次へ',()=>done(false),{class:'primary'}));
+}
+let blankAt=0;
+function confirmBlank(){ /* 空欄は2回押すと「わからない」として扱う */
+  if(Date.now()-blankAt<4000){blankAt=0;return true}
+  blankAt=Date.now();live.textContent='空欄です。もう一度押すと答えを表示します';
+  const b=app.querySelector('.write button');if(b)b.textContent='わからない（もう一度押す）';return false;
+}
+
+/* karuta: take the card while it is being read */
+let readTimer=0,readAt=0,shown=0;
+function stopRead(){clearInterval(readTimer);readTimer=0;try{window.speechSynthesis?.cancel()}catch(e){}}
+function beginRead(p){
+  stopRead();readAt=performance.now();shown=1;
+  const text=p.h.slice(0,3).join(''),out=()=>{const o=document.getElementById('reading');if(o)o.textContent=text.slice(0,shown)};
+  if(ses.voice&&window.speechSynthesis){
+    const o=document.getElementById('reading');if(o)o.textContent='♪ 読み上げ中…';
+    const u=new SpeechSynthesisUtterance(p.y.slice(0,3).join('、'));u.lang='ja-JP';u.rate=ses.speed>=1000?.7:ses.speed>=600?.9:1.1;
+    u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted'){ses.voice=false;beginRead(p)}};
+    window.speechSynthesis.speak(u);return;
+  }
+  out();readTimer=setInterval(()=>{shown++;out();if(shown>=text.length){clearInterval(readTimer)}},ses.speed);
+}
+function tori(){
+  const p=P[ses.read-1],done=ses.done;
+  const board=el('div',{class:'board'},ses.board.map(n=>{
+    if(n==null)return el('span');
+    const cls=done&&n===ses.read?'ok':ses.miss.includes(n)?'ng':'';
+    return el('button',{type:'button',class:cls,'data-n':n,disabled:done||ses.miss.includes(n),'aria-label':P[n-1].f.join(''),on:()=>take(n)},fudaText(P[n-1]));
+  }));
+  const last=ses.times[ses.times.length-1];
+  app.replaceChildren(...head(),
+    done?el('div',{class:'box ans-ok'},el('b',{},'○ '+last.sec.toFixed(1)+'秒'+(last.chars?'・'+last.chars+'文字目':'')+(ses.miss.length?'（お手つき '+ses.miss.length+'回）':'')),
+        el('p',{class:'poem'},lines(p,0,3,true,'kana')),el('div',{class:'sub'},'決まり字「'+p.km+'」（'+p.km.length+'字）　'+p.n+'番 '+p.au))
+      :el('div',{class:'box'},el('div',{class:'sub'},ses.miss.length?'お手つき。もう一度':'読まれた歌の下の句の札を取る'),el('div',{class:'reading',id:'reading'})),
+    board);
+  if(done){stopRead();setBar(btn(ses.i+1<ses.q.length?'次の歌':'結果を見る',nextCard,{class:'primary',id:'next'}))}
+  else{
+    if(ses.voice)setBar(btn('もう一度聞く',()=>{const at=readAt;beginRead(p);readAt=at||readAt}));else setBar();
+    if(!readTimer&&!(ses.voice&&ses.miss.length))beginRead(p);
+    else{const o=document.getElementById('reading');if(o)o.textContent=ses.voice?'♪ 読み上げ中…':p.h.slice(0,3).join('').slice(0,shown)}
+  }
+}
+function take(n){
+  if(ses.done)return;
+  if(n!==ses.read){ses.miss.push(n);live.textContent='お手つき';return tori()}
+  const sec=(performance.now()-readAt)/1000;stopRead();
+  ses.done=true;ses.times.push({n,sec,chars:ses.voice?0:shown});
+  const ok=!ses.miss.length;ok?ses.right++:ses.wrong.push(n);record(n,ok);
+  live.textContent=ok?'取れました':'取れました。お手つきあり';tori();
+}
+function nextCard(){
+  const at=ses.board.indexOf(ses.read);
+  ses.board[at]=ses.next<ses.q.length?ses.q[ses.next++]:null;
+  ses.i++;ses.done=false;ses.miss=[];
+  const left=ses.board.filter(n=>n!=null);
+  if(left.length)ses.read=shuffle(left)[0];
+  window.scrollTo(0,0);render();
+}
+document.addEventListener('visibilitychange',()=>{
+  if(view!=='tori'||!ses||ses.done||ses.i>=ses.q.length)return;
+  if(document.hidden)stopRead();else{ses.miss=[];tori()}
+});
+
+function result(){
+  stopRead();view='result';const w=ses.wrong.map(n=>P[n-1]),total=ses.q.length,kind=ses.kind;
+  app.replaceChildren(el('h1',{},kind==='card'?'ひととおり終わりました':'結果'),
+    el('div',{class:'big'},ses.right+' / '+total),
+    kind==='tori'&&ses.times.length?el('p',{style:'text-align:center'},'お手つきなしで取れた数。平均 '+(ses.times.reduce((a,t)=>a+t.sec,0)/ses.times.length).toFixed(1)+'秒'):'',
+    el('p',{style:'text-align:center'},w.length?'まちがえた歌は「今日のおさらい」にも出ます。':'ぜんぶできました！'),
+    w.length?el('h2',{},'もう一度見ておく歌'):'',
+    ...w.map(p=>el('button',{type:'button',class:'item',on:()=>showPoem(p)},p.n+'番　'+p.h.slice(0,3).join(' '))));
+  setBar(btn('ホーム',()=>{ses=null;back()}),w.length?btn('まちがいを復習',()=>start(kind,w,ses.mode),{class:'primary'}):'');
+  live.textContent=total+'問中'+ses.right+'問正解';
+}
+addEventListener('keydown',e=>{
+  if(view!=='quiz'||!ses||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
+  const i=['1','2','3','4'].indexOf(e.key);
+  if(i>=0&&ses.pick==null&&ses.opts)answer(ses.opts[i]);
+});
+
+/* boot (keep the session across page updates) */
+window.claude?.hot?.snapshot(()=>({ses,view}));
+function boot(data){
+  if(data?.ses){ses=data.ses;if(['quiz','card','write','tori'].includes(data.view)){go(ses.kind);return render()}}
+  home();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+connect();
+</script>
+</body>
+</html>
